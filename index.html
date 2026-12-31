@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reels Wrapped 2026 — Watch Analytics Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#060608',
+            violetGlow: '#7C3AED',
+            violetSoft: '#A855F7',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #060608;
+      --card-bg: rgba(15, 13, 20, 0.78);
+      --card-border: rgba(255, 255, 255, 0.11);
+      --purple-glow: rgba(147, 51, 234, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #f4f2f8;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Ambient background glows matching reference UI */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .glow-top-center {
+      position: absolute;
+      top: -180px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 500px;
+      background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.32) 0%, rgba(107, 33, 168, 0.18) 40%, rgba(6, 6, 8, 0) 72%);
+      filter: blur(50px);
+    }
+    .glow-top-left {
+      position: absolute;
+      top: -80px;
+      left: -120px;
+      width: 560px;
+      height: 560px;
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.22) 0%, rgba(6, 6, 8, 0) 68%);
+      filter: blur(60px);
+    }
+    .glow-bottom-right {
+      position: absolute;
+      bottom: -160px;
+      right: -120px;
+      width: 560px;
+      height: 560px;
+      background: radial-gradient(circle, rgba(147, 51, 234, 0.16) 0%, rgba(6, 6, 8, 0) 70%);
+      filter: blur(60px);
+    }
+
+    /* Glassmorphic Card */
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-card-purple {
+      background: linear-gradient(155deg, rgba(107, 33, 168, 0.42) 0%, rgba(30, 14, 46, 0.72) 48%, rgba(12, 10, 16, 0.88) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(192, 132, 252, 0.22);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Navigation pill bar */
+    .nav-pill-bar {
+      background: rgba(15, 13, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(18px);
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .nav-tab {
+      transition: all 0.22s ease;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: rgba(235, 229, 245, 0.7);
+      padding: 8px 18px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .nav-tab:hover {
+      color: #fff;
+    }
+    .nav-tab.active {
+      background: #ffffff;
+      color: #09080d;
+      font-weight: 600;
+      box-shadow: 0 4px 16px rgba(255, 255, 255, 0.22);
+    }
+
+    /* Purple glass button */
+    .btn-purple-glass {
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.92), rgba(107, 33, 168, 0.9));
+      border: 1px solid rgba(216, 180, 254, 0.38);
+      box-shadow: 0 6px 24px rgba(147, 51, 234, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: all 0.2s ease;
+    }
+    .btn-purple-glass:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(168, 85, 247, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    /* Small metric pill inside left card */
+    .metric-pill {
+      background: rgba(8, 7, 12, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .metric-pill:hover {
+      border-color: rgba(192, 132, 252, 0.32);
+      background: rgba(20, 14, 30, 0.72);
+    }
+
+    /* Fade transitions for tabs */
+    .tab-panel {
+      animation: fadeUp 0.32s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Radar tooltip */
+    #radarTooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(14, 11, 22, 0.95);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      z-index: 60;
+      opacity: 0;
+      transform: translate(-50%, -120%);
+      transition: opacity 0.14s ease;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060608;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(168, 85, 247, 0.35);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(168, 85, 247, 0.55);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-500/40 selection:text-white">
+
+  <!-- Ambient Violet/Obsidian Lighting -->
+  <div class="ambient-bg">
+    <div class="glow-top-center"></div>
+    <div class="glow-top-left"></div>
+    <div class="glow-bottom-right"></div>
+  </div>
+
+  <!-- Radar Chart Floating Tooltip -->
+  <div id="radarTooltip"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-zinc-900/95 border border-purple-400/40 text-sm font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <!-- Main Container -->
+  <div class="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-14">
+
+    <!-- Top Navigation Bar (Mirrors Reference UI) -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <!-- Left Emblem -->
+      <div class="flex items-center gap-3">
+        <button id="openInputBtnLogo" class="w-11 h-11 rounded-full bg-white text-[#0b0812] flex items-center justify-center shadow-[0_0_24px_rgba(255,255,255,0.28)] hover:scale-105 transition-transform" title="Reels Wrapped 2026">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M4.5 16.5L8.2 7.5L12 13L15.4 6.5L19.5 16.5H15.7L14.2 12.2L12 16L9.7 12.5L8.1 16.5H4.5Z" fill="#09080D"/>
+          </svg>
+        </button>
+        <div class="hidden sm:block">
+          <div class="text-sm font-semibold tracking-tight text-white leading-tight">ReelsLens</div>
+          <div class="text-[11px] text-purple-200/60">2026 Watch Tracker</div>
+        </div>
+      </div>
+
+      <!-- Center Floating Pill Tabs -->
+      <nav class="nav-pill-bar flex items-center gap-1 overflow-x-auto max-w-full order-3 md:order-2 w-full md:w-auto justify-center" aria-label="Dashboard sections">
+        <button class="nav-tab active" data-tab="summary">Summary</button>
+        <button class="nav-tab" data-tab="watchtime">Watch Time</button>
+        <button class="nav-tab" data-tab="categories">Categories</button>
+        <button class="nav-tab" data-tab="habits">Habits</button>
+      </nav>
+
+      <!-- Right Action Pill + User Avatar -->
+      <div class="flex items-center gap-3 order-2 md:order-3">
+        <button id="openInputBtn" class="btn-purple-glass text-white text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+          </svg>
+          <span>Paste New Link</span>
+        </button>
+
+        <div class="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full bg-white/5 border border-white/10">
+          <div id="navAvatar" class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-fuchsia-600 flex items-center justify-center text-xs font-bold text-white shadow-inner">
+            AR
+          </div>
+          <span id="navUsername" class="text-xs font-medium text-purple-100/90 hidden sm:inline max-w-[110px] truncate">@alexrivera</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Subtle Demo Notice + Active Inline Input Bar -->
+    <div class="mb-6 glass-card px-4 sm:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <form id="inlineProfileForm" class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div class="relative flex-1">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-300/70">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/>
+            </svg>
+          </span>
+          <input
+            id="inlineUrlInput"
+            type="text"
+            placeholder="Paste Instagram profile link (e.g. https://www.instagram.com/username/)"
+            class="w-full bg-black/50 border border-white/12 focus:border-purple-400/70 focus:outline-none focus:ring-2 focus:ring-purple-500/25 rounded-full pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-400 transition-all"
+          />
+        </div>
+        <button type="submit" class="btn-purple-glass text-white text-sm font-semibold px-5 py-2.5 rounded-full whitespace-nowrap">
+          Analyze 2026 Reels
+        </button>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-2 text-[11px] text-purple-200/70">
+        <span class="px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-400/25 text-purple-200 font-medium">Demo Report</span>
+        <span>Try:</span>
+        <button type="button" class="preset-btn px-2.5 py-1 rounded-full bg-white/5 hover:bg-purple-500/25 border border-white/10 text-zinc-200 transition" data-handle="alexrivera">@alexrivera</button>
+        <button type="button" class="preset-btn px-2.5 py-1 rounded-full bg-white/5 hover:bg-purple-500/25 border border-white/10 text-zinc-200 transition" data-handle="maya.creates">@maya.creates</button>
+        <button type="button" class="preset-btn px-2.5 py-1 rounded-full bg-white/5 hover:bg-purple-500/25 border border-white/10 text-zinc-200 transition" data-handle="rohan_fits">@rohan_fits</button>
+      </div>
+    </div>
+
+    <!-- Scanning Overlay State -->
+    <div id="scanOverlay" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+      <div class="glass-card-purple max-w-md w-full p-8 text-center">
+        <div class="relative w-20 h-20 mx-auto mb-5">
+          <div class="absolute inset-0 rounded-full border-2 border-purple-400/25"></div>
+          <div class="absolute inset-0 rounded-full border-t-2 border-purple-400 animate-spin"></div>
+          <div class="absolute inset-3 rounded-full bg-purple-500/20 flex items-center justify-center">
+            <svg class="w-7 h-7 text-purple-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+          </div>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-1">Analyzing 2026 Reels</h3>
+        <p id="scanStatusText" class="text-sm text-purple-200/80 mb-5">Parsing profile @username...</p>
+        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div id="scanProgressBar" class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-400 rounded-full transition-all duration-300" style="width: 15%"></div>
+        </div>
+        <p class="text-[11px] text-purple-200/50 mt-4">Simulated demo analytics generated deterministically from handle</p>
+      </div>
+    </div>
+
+    <!-- Modal: Paste New Link -->
+    <div id="linkModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 hidden">
+      <div class="glass-card-purple max-w-lg w-full p-6 sm:p-7">
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <h2 class="text-xl font-bold text-white">Paste Instagram Profile Link</h2>
+            <p class="text-xs text-purple-200/70 mt-1">Generate a deterministic simulated 2026 Reels watch report for any handle.</p>
+          </div>
+          <button id="closeLinkModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">✕</button>
+        </div>
+
+        <form id="modalProfileForm" class="space-y-4">
+          <input
+            id="modalUrlInput"
+            type="text"
+            placeholder="https://www.instagram.com/yourhandle/"
+            class="w-full bg-black/50 border border-white/15 focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500/30 rounded-2xl px-4 py-3.5 text-sm text-white placeholder:text-zinc-400"
+            required
+          />
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-purple-500/30 border border-white/10 text-purple-100" data-handle="alexrivera">@alexrivera</button>
+            <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-purple-500/30 border border-white/10 text-purple-100" data-handle="maya.creates">@maya.creates</button>
+            <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-purple-500/30 border border-white/10 text-purple-100" data-handle="rohan_fits">@rohan_fits</button>
+            <button type="button" class="preset-btn text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-purple-500/30 border border-white/10 text-purple-100" data-handle="night.owl.dev">@night.owl.dev</button>
+          </div>
+          <button type="submit" class="w-full btn-purple-glass text-white font-semibold py-3.5 rounded-2xl text-sm">
+            Analyze 2026 Reels
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: How is this calculated? -->
+    <div id="infoModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 hidden">
+      <div class="glass-card max-w-md w-full p-6 sm:p-7">
+        <div class="flex items-start justify-between mb-3">
+          <h3 class="text-lg font-bold text-white">How is this calculated?</h3>
+          <button id="closeInfoModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">✕</button>
+        </div>
+        <div class="space-y-3 text-sm text-zinc-300 leading-relaxed">
+          <p>
+            Instagram's public API <span class="text-white font-medium">does not expose a user's private Reels watch history</span> from a profile URL alone.
+          </p>
+          <p>
+            To deliver an instant wrapped-style experience without requiring your password or private data upload, this app generates a <span class="text-purple-300 font-medium">simulated 2026 Reels Report</span> using a deterministic hash of the username you paste.
+          </p>
+          <p class="text-xs text-zinc-400 bg-white/5 border border-white/10 rounded-xl p-3">
+            The same Instagram link will always produce the exact same stats, radar breakdown, peak hours, and binge streak.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: SUMMARY (3-Column Reference Layout) -->
+    <!-- ========================================== -->
+    <main id="tab-summary" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- LEFT CARD: Reels Report (Mirrors "Credit Report") -->
+        <section class="lg:col-span-4 glass-card-purple p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-2xl font-bold tracking-tight text-white">Reels Report</h2>
+              <button id="shareLeftBtn" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-purple-200 transition" title="Copy summary">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Semi-Circular SVG Gauge -->
+            <div class="relative w-full max-w-[300px] mx-auto mt-1 mb-2">
+              <svg viewBox="0 0 300 185" class="w-full h-auto overflow-visible">
+                <defs>
+                  <linearGradient id="gaugeGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#7E22CE"/>
+                    <stop offset="55%" stop-color="#A855F7"/>
+                    <stop offset="100%" stop-color="#D8B4FE"/>
+                  </linearGradient>
+                  <filter id="arcGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <feMerge>
+                      <feMergeNode in="blur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                </defs>
+                <!-- Background track arc (220 deg sweep) -->
+                <path id="gaugeTrack" d="M 42 156 A 118 118 0 1 1 258 156" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="11" stroke-linecap="round"/>
+                <!-- Active progress arc -->
+                <path id="gaugeArc" d="M 42 156 A 118 118 0 1 1 258 156" fill="none" stroke="url(#gaugeGradient)" stroke-width="11" stroke-linecap="round" filter="url(#arcGlow)" stroke-dasharray="520" stroke-dashoffset="160"/>
+                <!-- Tick Labels -->
+                <text x="24" y="168" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle">1k</text>
+                <text x="58" y="64" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle">5k</text>
+                <text x="150" y="20" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle">10k</text>
+                <text x="242" y="64" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle">15k</text>
+                <text x="276" y="168" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle">25k+</text>
+              </svg>
+
+              <!-- Center Big Score -->
+              <div class="absolute inset-0 flex flex-col items-center justify-end pb-4 pointer-events-none">
+                <div id="totalReelsValue" class="text-5xl font-extrabold tracking-tight text-purple-300 drop-shadow-[0_0_24px_rgba(168,85,247,0.45)]">
+                  14,820
+                </div>
+                <div id="statusLabel" class="text-base font-semibold text-white mt-1">Heavy Scroller</div>
+              </div>
+            </div>
+
+            <!-- 2-line analytical insight -->
+            <p id="gaugeInsight" class="text-center text-xs text-purple-100/70 leading-relaxed max-w-[300px] mx-auto mb-5">
+              You spent an estimated <span class="text-white font-semibold">142.3 hrs</span> watching Reels in 2026 — roughly <span class="text-white font-semibold">5.9 days</span> of continuous scrolling.
+            </p>
+
+            <!-- 2-Column Amber Ring Indicators Grid -->
+            <div id="metricsRingGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="mt-5 text-center">
+            <button id="howCalculatedBtn" class="text-xs text-purple-200/70 hover:text-white underline underline-offset-4 transition">
+              How is this calculated?
+            </button>
+          </div>
+        </section>
+
+        <!-- CENTER CARD: Overview (Mirrors Radar Chart Card) -->
+        <section class="lg:col-span-5 glass-card p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-2xl font-bold tracking-tight text-white">Overview</h2>
+              <p class="text-xs text-zinc-400">2026 Reel consumption across 12 niches</p>
+            </div>
+            <button id="shareCenterBtn" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-zinc-300 transition" title="Copy category breakdown">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex-1 flex items-center justify-center relative min-h-[340px]">
+            <canvas id="radarCanvas" class="w-full max-w-[440px] h-[360px] cursor-crosshair"></canvas>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-2 border-t border-white/8">
+            <span>Hover vertices to inspect Reels count</span>
+            <span id="topNicheLabel" class="text-purple-300 font-medium">Top: Comedy</span>
+          </div>
+        </section>
+
+        <!-- RIGHT CARD: Preview (Mirrors Vertical Phone Preview Card) -->
+        <section class="lg:col-span-3 glass-card p-6 flex flex-col justify-between">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight text-white mb-4">Preview</h2>
+
+            <!-- Miniature Vertical Wrapped Card -->
+            <div class="rounded-2xl bg-[#09070e] border border-white/10 p-4 relative overflow-hidden mb-5">
+              <div class="absolute -top-12 -right-12 w-36 h-36 bg-purple-600/35 rounded-full blur-2xl"></div>
+              <div class="relative z-10 flex flex-col items-center text-center">
+                <div id="previewAvatar" class="w-14 h-14 rounded-full bg-gradient-to-br from-purple-400 via-fuchsia-500 to-indigo-600 flex items-center justify-center text-lg font-bold text-white shadow-[0_0_24px_rgba(168,85,247,0.45)] mb-2.5">
+                  AR
+                </div>
+                <div id="previewHandle" class="text-sm font-semibold text-white">@alexrivera</div>
+                <div id="previewPersonaBadge" class="mt-1.5 inline-flex items-center px-3 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/35 text-[11px] font-medium text-purple-200">
+                  Night Owl Scroller
+                </div>
+
+                <!-- Mini Stacked Bar Visual -->
+                <div class="w-full mt-5 space-y-2 text-left">
+                  <div class="flex items-center justify-between text-[10px] text-zinc-400">
+                    <span>Top Aesthetic</span>
+                    <span id="previewAesthetic" class="text-purple-200 font-medium">Comedy & Tech</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden flex">
+                    <div class="bg-purple-500 h-full" style="width: 38%"></div>
+                    <div class="bg-fuchsia-400 h-full" style="width: 26%"></div>
+                    <div class="bg-indigo-400 h-full" style="width: 20%"></div>
+                    <div class="bg-white/25 h-full" style="width: 16%"></div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1.5 pt-2">
+                    <div class="rounded-lg bg-white/5 border border-white/8 p-2 text-center">
+                      <div id="miniMonths" class="text-xs font-bold text-white">12</div>
+                      <div class="text-[9px] text-zinc-400">Months</div>
+                    </div>
+                    <div class="rounded-lg bg-white/5 border border-white/8 p-2 text-center">
+                      <div id="miniPeak" class="text-xs font-bold text-purple-300">11 PM</div>
+                      <div class="text-[9px] text-zinc-400">Peak</div>
+                    </div>
+                    <div class="rounded-lg bg-white/5 border border-white/8 p-2 text-center">
+                      <div id="miniLoop" class="text-xs font-bold text-white">24%</div>
+                      <div class="text-[9px] text-zinc-400">Loops</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metadata Rows (Mirrors Asset Type) -->
+          <div class="space-y-2.5 border-t border-white/10 pt-4 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-400">Year</span>
+              <span class="text-white font-medium">2026</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-400">Profile</span>
+              <span id="metaProfile" class="text-purple-300 font-medium truncate max-w-[140px]">@alexrivera</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-400">Est. Time</span>
+              <span id="metaTime" class="text-white font-medium">142.3 hrs</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-400">Binge Streak</span>
+              <span id="metaStreak" class="text-white font-medium">19 days</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- BOTTOM ROW: Recommendations & Share/Export -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-8 glass-card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold tracking-tight text-white">Recommendations</h2>
+            <span class="text-[11px] text-purple-200/60">Personalized insights</span>
+          </div>
+          <div id="recommendationsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <section class="lg:col-span-4 glass-card p-6 flex flex-col justify-between">
+          <div>
+            <h2 class="text-xl font-bold tracking-tight text-white mb-1">Share Your 2026 Wrapped</h2>
+            <p class="text-xs text-zinc-400 leading-relaxed mb-4">
+              Copy a formatted summary card of your 2026 Reels watch report to share with friends.
+            </p>
+            <div id="sharePreviewBox" class="rounded-xl bg-black/50 border border-white/10 p-3 text-xs text-purple-100/80 font-mono leading-relaxed mb-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+          <button id="copySummaryBtn" class="w-full btn-purple-glass text-white font-semibold py-3 rounded-full text-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            <span>Copy Summary Report</span>
+          </button>
+        </section>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: WATCH TIME (Monthly + Heatmap)      -->
+    <!-- ========================================== -->
+    <section id="tab-watchtime" class="tab-panel hidden space-y-5">
+      <div class="glass-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Monthly Reels Watched (2026)</h2>
+            <p class="text-xs text-zinc-400">Jan – Dec 2026 volume breakdown</p>
+          </div>
+          <span id="peakMonthBadge" class="px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/35 text-xs font-medium text-purple-200">Peak: August</span>
+        </div>
+        <div id="monthlyChart" class="h-64 flex items-end justify-between gap-2 sm:gap-3 pt-6 px-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="glass-card p-6">
+        <h3 class="text-lg font-bold text-white mb-1">Day-of-Week Activity Heatmap</h3>
+        <p class="text-xs text-zinc-400 mb-5">Intensity of Reels watched by day and time block</p>
+        <div id="heatmapGrid" class="overflow-x-auto">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: CATEGORIES (Ranked Progress Bars)   -->
+    <!-- ========================================== -->
+    <section id="tab-categories" class="tab-panel hidden">
+      <div class="glass-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Top Watched Categories</h2>
+            <p class="text-xs text-zinc-400">Ranked niches by estimated Reels watched and hours spent</p>
+          </div>
+          <span class="text-xs text-purple-300 font-medium">12 Active Genres</span>
+        </div>
+        <div id="categoriesList" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: HABITS (Sessions & Binge Splits)    -->
+    <!-- ========================================== -->
+    <section id="tab-habits" class="tab-panel hidden space-y-5">
+      <div id="habitsCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-bold text-white mb-1">Late-Night vs. Daytime Split</h3>
+          <p class="text-xs text-zinc-400 mb-5">Share of Reels watched between 10 PM – 4 AM</p>
+          <div id="splitBarContainer" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-bold text-white mb-1">Session Length Distribution</h3>
+          <p class="text-xs text-zinc-400 mb-5">How long a typical scroll session lasts</p>
+          <div id="sessionBreakdown" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DETERMINISTIC SEEDED RANDOM GENERATOR (Based on Instagram Username)
+    // =========================================================================
+    function parseUsername(input) {
+      if (!input) return 'alexrivera';
+      let cleaned = input.trim().toLowerCase();
+      // Remove protocol and domain
+      cleaned = cleaned.replace(/^https?:\/\//, '');
+      cleaned = cleaned.replace(/^(www\.)?instagram\.com\//, '');
+      // Strip query params / trailing slashes
+      cleaned = cleaned.split('?')[0].split('#')[0].split('/')[0];
+      cleaned = cleaned.replace(/^@+/, '').replace(/[^a-z0-9._]/g, '');
+      return cleaned || 'alexrivera';
+    }
+
+    function createSeededRandom(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function () {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const CATEGORIES = [
+      'Comedy', 'Tech', 'Fitness', 'Music', 'Travel', 'Food',
+      'Memes', 'Education', 'Sports', 'News', 'Lifestyle', 'Gaming'
+    ];
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const TIME_BLOCKS = ['Morning', 'Noon', 'Evening', 'Late Night'];
+
+    function generateReportData(handle) {
+      const rand = createSeededRandom(handle + '_2026_reels');
+
+      // Total Reels between 2,400 and 24,800
+      const totalReels = Math.floor(2400 + rand() * 22400);
+      const avgSecondsPerReel = 28 + rand() * 14; // 28–42 sec
+      const totalHours = +(totalReels * avgSecondsPerReel / 3600).toFixed(1);
+      const totalDays = +(totalHours / 24).toFixed(1);
+      const avgDaily = Math.round(totalReels / 365);
+
+      // Status & Persona
+      let statusLabel = 'Moderate Scroller';
+      let personaBadge = 'Balanced Browser';
+      if (totalReels > 18000) {
+        statusLabel = 'Ultra Scroller';
+        personaBadge = 'Algorithm Royalty';
+      } else if (totalReels > 12500) {
+        statusLabel = 'Heavy Scroller';
+        personaBadge = 'Night Owl Scroller';
+      } else if (totalReels > 7000) {
+        statusLabel = 'Active Viewer';
+        personaBadge = 'Weekend Binger';
+      }
+
+      const peakHours = ['10 PM', '11 PM', '12 AM', '1 AM', '9 PM'];
+      const peakHour = peakHours[Math.floor(rand() * peakHours.length)];
+      const loopRate = Math.floor(14 + rand() * 28); // %
+      const lateNightPct = Math.floor(28 + rand() * 44); // %
+      const weekendSpike = Math.floor(18 + rand() * 45); // %
+      const skipSpeed = (1.6 + rand() * 2.8).toFixed(1); // sec
+      const bingeStreak = Math.floor(7 + rand() * 38); // days
+      const avgSessionMins = Math.floor(14 + rand() * 36);
+
+      // Category weights & counts summing cleanly to totalReels
+      const rawWeights = CATEGORIES.map(() => 0.35 + rand() * 1.65);
+      const weightSum = rawWeights.reduce((a, b) => a + b, 0);
+      let runningSum = 0;
+      const categoryStats = CATEGORIES.map((name, idx) => {
+        let count = idx === CATEGORIES.length - 1
+          ? totalReels - runningSum
+          : Math.round((rawWeights[idx] / weightSum) * totalReels);
+        runningSum += count;
+        const pct = +((count / totalReels) * 100).toFixed(1);
+        const hours = +((count * avgSecondsPerReel) / 3600).toFixed(1);
+        return { name, count, pct, hours, score: Math.min(100, Math.round((rawWeights[idx] / Math.max(...rawWeights)) * 96)) };
+      });
+
+      const sortedCategories = [...categoryStats].sort((a, b) => b.count - a.count);
+
+      // Monthly distribution
+      const mWeights = MONTHS.map(() => 0.55 + rand() * 1.15);
+      const mSum = mWeights.reduce((a, b) => a + b, 0);
+      const monthly = MONTHS.map((month, i) => {
+        const count = Math.round((mWeights[i] / mSum) * totalReels);
+        return { month, count };
+      });
+      const peakMonth = [...monthly].sort((a, b) => b.count - a.count)[0];
+
+      // Heatmap 7x4 matrix
+      const heatmap = DAYS.map(() => TIME_BLOCKS.map(() => Math.floor(10 + rand() * 90)));
+
+      // Session length distribution
+      const sQuick = Math.floor(20 + rand() * 20);
+      const sMid = Math.floor(28 + rand() * 18);
+      const sLong = 100 - sQuick - sMid;
+
+      return {
+        handle,
+        initials: handle.replace(/[^a-z0-9]/g, '').slice(0, 2).toUpperCase() || 'IG',
+        totalReels,
+        totalHours,
+        totalDays,
+        avgDaily,
+        statusLabel,
+        personaBadge,
+        peakHour,
+        loopRate,
+        lateNightPct,
+        weekendSpike,
+        skipSpeed,
+        bingeStreak,
+        avgSessionMins,
+        categoryStats,
+        sortedCategories,
+        monthly,
+        peakMonth,
+        heatmap,
+        sessions: [
+          { label: 'Quick Check (< 10 min)', pct: sQuick },
+          { label: 'Casual Scroll (10 – 30 min)', pct: sMid },
+          { label: 'Deep Dive (30+ min)', pct: sLong },
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 2. RENDERING FUNCTIONS
+    // =========================================================================
+    let currentReport = generateReportData('alexrivera');
+    let radarPoints = [];
+
+    function renderAll(data) {
+      currentReport = data;
+
+      // Nav & Preview identity
+      document.getElementById('navAvatar').textContent = data.initials;
+      document.getElementById('navUsername').textContent = '@' + data.handle;
+      document.getElementById('previewAvatar').textContent = data.initials;
+      document.getElementById('previewHandle').textContent = '@' + data.handle;
+      document.getElementById('previewPersonaBadge').textContent = data.personaBadge;
+      document.getElementById('previewAesthetic').textContent = `${data.sortedCategories[0].name} & ${data.sortedCategories[1].name}`;
+      document.getElementById('miniPeak').textContent = data.peakHour;
+      document.getElementById('miniLoop').textContent = data.loopRate + '%';
+      document.getElementById('metaProfile').textContent = '@' + data.handle;
+      document.getElementById('metaTime').textContent = data.totalHours + ' hrs';
+      document.getElementById('metaStreak').textContent = data.bingeStreak + ' days';
+      document.getElementById('topNicheLabel').textContent = `Top: ${data.sortedCategories[0].name}`;
+
+      // Left Gauge
+      document.getElementById('totalReelsValue').textContent = data.totalReels.toLocaleString();
+      document.getElementById('statusLabel').textContent = data.statusLabel;
+      document.getElementById('gaugeInsight').innerHTML =
+        `You spent an estimated <span class="text-white font-semibold">${data.totalHours} hrs</span> watching Reels in 2026 — roughly <span class="text-white font-semibold">${data.totalDays} days</span> of continuous scrolling.`;
+
+      // Animate SVG Arc (length approx 520)
+      const pct = Math.min(1, data.totalReels / 25000);
+      const offset = 520 * (1 - pct);
+      const arc = document.getElementById('gaugeArc');
+      arc.style.transition = 'stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)';
+      arc.setAttribute('stroke-dashoffset', offset);
+
+      // 2-Column Amber Ring Metrics Grid
+      const rings = [
+        { label: 'Avg Daily Reels', value: data.avgDaily, pct: Math.min(100, Math.round(data.avgDaily / 85 * 100)) },
+        { label: 'Peak Hour', value: data.peakHour, pct: 76 },
+        { label: 'Loop Rate', value: data.loopRate + '%', pct: data.loopRate * 2 },
+        { label: 'Late Night %', value: data.lateNightPct + '%', pct: data.lateNightPct },
+        { label: 'Weekend Spike', value: '+' + data.weekendSpike + '%', pct: Math.min(100, data.weekendSpike * 1.4) },
+        { label: 'Skip Speed', value: data.skipSpeed + 's', pct: Math.min(100, Math.round((5 - data.skipSpeed) / 4 * 100)) },
+      ];
+      document.getElementById('metricsRingGrid').innerHTML = rings.map(r => {
+        const dash = 62.8; // 2 * pi * 10
+        const dOff = dash * (1 - Math.max(0.15, Math.min(0.95, r.pct / 100)));
+        return `
+          <div class="metric-pill flex items-center justify-between px-3 py-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <svg width="26" height="26" viewBox="0 0 26 26" class="shrink-0">
+                <circle cx="13" cy="13" r="10" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.6"/>
+                <circle cx="13" cy="13" r="10" fill="none" stroke="#F59E0B" stroke-width="2.6"
+                  stroke-dasharray="${dash}" stroke-dashoffset="${dOff}" stroke-linecap="round"
+                  transform="rotate(-90 13 13)"/>
+              </svg>
+              <span class="text-xs text-purple-100/85 truncate">${r.label}</span>
+            </div>
+            <span class="text-xs font-semibold text-white pl-2">${r.value}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Recommendations
+      const recs = [
+        {
+          title: 'Tame Late-Night Scrolling',
+          body: `${data.lateNightPct}% of your Reels happen after 10 PM (peaking around ${data.peakHour}). Try a wind-down app timer 30 min before sleep.`
+        },
+        {
+          title: 'Curate Beyond Your Top Niche',
+          body: `${data.sortedCategories[0].name} dominates ${data.sortedCategories[0].pct}% of your feed. Mark "Not Interested" on repetitive loops to diversify.`
+        }
+      ];
+      document.getElementById('recommendationsList').innerHTML = recs.map(rec => `
+        <div class="rounded-2xl bg-white/[0.03] border border-white/10 p-4 flex gap-3.5 items-start">
+          <div class="w-9 h-9 rounded-xl bg-purple-600/30 border border-purple-400/35 flex items-center justify-center shrink-0 text-purple-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-white mb-1">${rec.title}</h4>
+            <p class="text-xs text-zinc-400 leading-relaxed">${rec.body}</p>
+          </div>
+        </div>
+      `).join('');
+
+      // Share preview text
+      const shareText = `Reels Wrapped 2026 — @${data.handle}\n• Total Watched: ${data.totalReels.toLocaleString()} Reels\n• Est. Time: ${data.totalHours} hrs (${data.totalDays} days)\n• Status: ${data.statusLabel} | Top Niche: ${data.sortedCategories[0].name}`;
+      document.getElementById('sharePreviewBox').textContent = shareText;
+
+      // Render Radar Chart
+      drawRadarChart(data.categoryStats);
+
+      // Render Tab 2: Watch Time
+      renderWatchTime(data);
+
+      // Render Tab 3: Categories
+      renderCategories(data);
+
+      // Render Tab 4: Habits
+      renderHabits(data);
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE RADAR CHART (HTML5 Canvas)
+    // =========================================================================
+    function drawRadarChart(stats, hoverIndex = -1) {
+      const canvas = document.getElementById('radarCanvas');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || 400;
+      const height = rect.height || 360;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, width, height);
+      const cx = width / 2;
+      const cy = height / 2;
+      const maxR = Math.min(width, height) * 0.34;
+      const count = stats.length;
+
+      // Draw concentric web rings
+      for (let ring = 1; ring <= 4; ring++) {
+        const r = (maxR / 4) * ring;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Compute vertices
+      radarPoints = stats.map((item, i) => {
+        const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
+        const r = maxR * (Math.max(22, item.score) / 100);
+        return {
+          x: cx + Math.cos(angle) * r,
+          y: cy + Math.sin(angle) * r,
+          lx: cx + Math.cos(angle) * (maxR + 28),
+          ly: cy + Math.sin(angle) * (maxR + 24),
+          item
+        };
+      });
+
+      // Draw polygon fill
+      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR);
+      grad.addColorStop(0, 'rgba(192, 132, 252, 0.65)');
+      grad.addColorStop(1, 'rgba(107, 33, 168, 0.35)');
+      ctx.beginPath();
+      radarPoints.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(216, 180, 254, 0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Draw labels and vertex dots
+      ctx.font = '500 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      radarPoints.forEach((p, idx) => {
+        const isHover = idx === hoverIndex;
+        ctx.fillStyle = isHover ? '#ffffff' : 'rgba(235, 229, 245, 0.72)';
+        ctx.fillText(p.item.name, p.lx, p.ly);
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, isHover ? 6 : 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = isHover ? '#D8B4FE' : '#FFFFFF';
+        ctx.shadowColor = isHover ? 'rgba(192, 132, 252, 0.9)' : 'transparent';
+        ctx.shadowBlur = isHover ? 14 : 0;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+    }
+
+    // Hover interaction for Radar Chart
+    const radarCanvas = document.getElementById('radarCanvas');
+    const radarTooltip = document.getElementById('radarTooltip');
+    radarCanvas.addEventListener('mousemove', (e) => {
+      const rect = radarCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let hit = -1;
+      for (let i = 0; i < radarPoints.length; i++) {
+        const dx = mx - radarPoints[i].x;
+        const dy = my - radarPoints[i].y;
+        if (Math.hypot(dx, dy) < 18) {
+          hit = i;
+          break;
+        }
+      }
+      if (hit !== -1) {
+        const it = radarPoints[hit].item;
+        drawRadarChart(currentReport.categoryStats, hit);
+        radarTooltip.innerHTML = `<div class="font-semibold text-purple-200">${it.name}</div><div>${it.count.toLocaleString()} Reels (${it.pct}%)</div>`;
+        radarTooltip.style.left = e.clientX + 'px';
+        radarTooltip.style.top = e.clientY + 'px';
+        radarTooltip.style.opacity = '1';
+      } else {
+        drawRadarChart(currentReport.categoryStats, -1);
+        radarTooltip.style.opacity = '0';
+      }
+    });
+    radarCanvas.addEventListener('mouseleave', () => {
+      drawRadarChart(currentReport.categoryStats, -1);
+      radarTooltip.style.opacity = '0';
+    });
+
+    // =========================================================================
+    // 4. SECONDARY TABS RENDERING
+    // =========================================================================
+    function renderWatchTime(data) {
+      document.getElementById('peakMonthBadge').textContent = `Peak: ${data.peakMonth.month} (${data.peakMonth.count.toLocaleString()})`;
+      const maxVal = Math.max(...data.monthly.map(m => m.count));
+      document.getElementById('monthlyChart').innerHTML = data.monthly.map(m => {
+        const h = Math.max(12, Math.round((m.count / maxVal) * 100));
+        const isPeak = m.month === data.peakMonth.month;
+        return `
+          <div class="flex-1 flex flex-col items-center h-full justify-end group">
+            <span class="text-[10px] text-purple-200/80 mb-1 opacity-0 group-hover:opacity-100 transition">${m.count.toLocaleString()}</span>
+            <div class="w-full max-w-[38px] rounded-t-lg transition-all duration-500 ${isPeak ? 'bg-gradient-to-t from-purple-600 to-fuchsia-400 shadow-[0_0_20px_rgba(168,85,247,0.45)]' : 'bg-gradient-to-t from-purple-900/70 to-purple-500/75 group-hover:to-purple-400'}" style="height: ${h}%"></div>
+            <span class="text-[11px] text-zinc-400 mt-2">${m.month}</span>
+          </div>
+        `;
+      }).join('');
+
+      let hmHtml = `<div class="min-w-[460px]"><div class="grid grid-cols-5 gap-2 mb-2 text-[11px] text-zinc-400"><div></div>${TIME_BLOCKS.map(t => `<div class="text-center">${t}</div>`).join('')}</div>`;
+      data.heatmap.forEach((row, dIdx) => {
+        hmHtml += `<div class="grid grid-cols-5 gap-2 mb-2 items-center"><div class="text-xs text-zinc-300 font-medium">${DAYS[dIdx]}</div>`;
+        row.forEach(val => {
+          const alpha = (0.14 + (val / 100) * 0.78).toFixed(2);
+          hmHtml += `<div class="h-8 rounded-lg border border-white/5 flex items-center justify-center text-[10px] text-white/80" style="background: rgba(147, 51, 234, ${alpha})" title="${DAYS[dIdx]}: ${val}% intensity">${val}%</div>`;
+        });
+        hmHtml += `</div>`;
+      });
+      hmHtml += `</div>`;
+      document.getElementById('heatmapGrid').innerHTML = hmHtml;
+    }
+
+    function renderCategories(data) {
+      document.getElementById('categoriesList').innerHTML = data.sortedCategories.map((c, idx) => `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-white"><span class="text-purple-400 mr-1.5">#${idx + 1}</span>${c.name}</span>
+            <span class="text-zinc-400">${c.count.toLocaleString()} Reels • ${c.hours} hrs</span>
+          </div>
+          <div class="w-full h-2.5 bg-white/8 rounded-full overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-purple-600 to-fuchsia-400 transition-all duration-700" style="width: ${Math.max(8, c.pct * 4.2)}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderHabits(data) {
+      const stats = [
+        { label: 'Avg Session Length', value: `${data.avgSessionMins} min`, sub: 'Per app open' },
+        { label: 'Longest Binge Streak', value: `${data.bingeStreak} days`, sub: 'Consecutive 2026' },
+        { label: 'Avg Skip Speed', value: `${data.skipSpeed}s`, sub: 'Before swiping up' },
+        { label: 'Loop Rate', value: `${data.loopRate}%`, sub: 'Rewatched Reels' },
+      ];
+      document.getElementById('habitsCards').innerHTML = stats.map(s => `
+        <div class="glass-card p-5">
+          <div class="text-xs text-zinc-400 mb-1">${s.label}</div>
+          <div class="text-3xl font-extrabold text-white tracking-tight">${s.value}</div>
+          <div class="text-[11px] text-purple-300 mt-1">${s.sub}</div>
+        </div>
+      `).join('');
+
+      const dayPct = 100 - data.lateNightPct;
+      document.getElementById('splitBarContainer').innerHTML = `
+        <div class="w-full h-5 rounded-full overflow-hidden flex bg-white/10">
+          <div class="bg-gradient-to-r from-purple-600 to-fuchsia-500 h-full" style="width: ${data.lateNightPct}%"></div>
+          <div class="bg-indigo-400/50 h-full" style="width: ${dayPct}%"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-purple-300 font-medium">● Late Night (10 PM – 4 AM): ${data.lateNightPct}%</span>
+          <span class="text-zinc-300 font-medium">● Daytime: ${dayPct}%</span>
+        </div>
+      `;
+
+      document.getElementById('sessionBreakdown').innerHTML = data.sessions.map(s => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-200">${s.label}</span>
+            <span class="text-purple-300 font-semibold">${s.pct}%</span>
+          </div>
+          <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+            <div class="h-full bg-purple-500 rounded-full" style="width: ${s.pct}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. EVENTS, SCANNING ANIMATION, TABS & MODALS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 2400);
+    }
+
+    function copySummary() {
+      const text = document.getElementById('sharePreviewBox').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('2026 Reels summary copied!');
+      } catch {
+        showToast('Could not copy automatically');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function analyzeHandle(rawInput) {
+      const handle = parseUsername(rawInput);
+      document.getElementById('linkModal').classList.add('hidden');
+      const overlay = document.getElementById('scanOverlay');
+      const bar = document.getElementById('scanProgressBar');
+      const status = document.getElementById('scanStatusText');
+
+      overlay.classList.remove('hidden');
+      bar.style.width = '18%';
+      status.textContent = `Parsing profile @${handle}...`;
+
+      setTimeout(() => {
+        bar.style.width = '58%';
+        status.textContent = 'Aggregating 2026 Reel watch sessions...';
+      }, 360);
+
+      setTimeout(() => {
+        bar.style.width = '94%';
+        status.textContent = 'Mapping category radar & habits...';
+      }, 720);
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        bar.style.width = '15%';
+        const data = generateReportData(handle);
+        renderAll(data);
+        document.getElementById('inlineUrlInput').value = `https://www.instagram.com/${handle}/`;
+        showToast(`Loaded 2026 report for @${handle}`);
+      }, 1050);
+    }
+
+    // Tabs switching
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+        if (target === 'summary') {
+          drawRadarChart(currentReport.categoryStats);
+        }
+      });
+    });
+
+    // Forms & presets
+    document.getElementById('inlineProfileForm').addEventListener('submit', e => {
+      e.preventDefault();
+      analyzeHandle(document.getElementById('inlineUrlInput').value || 'alexrivera');
+    });
+    document.getElementById('modalProfileForm').addEventListener('submit', e => {
+      e.preventDefault();
+      analyzeHandle(document.getElementById('modalUrlInput').value);
+    });
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => analyzeHandle(btn.dataset.handle));
+    });
+
+    // Modals
+    const linkModal = document.getElementById('linkModal');
+    document.getElementById('openInputBtn').addEventListener('click', () => linkModal.classList.remove('hidden'));
+    document.getElementById('openInputBtnLogo').addEventListener('click', () => linkModal.classList.remove('hidden'));
+    document.getElementById('closeLinkModal').addEventListener('click', () => linkModal.classList.add('hidden'));
+    linkModal.addEventListener('click', e => { if (e.target === linkModal) linkModal.classList.add('hidden'); });
+
+    const infoModal = document.getElementById('infoModal');
+    document.getElementById('howCalculatedBtn').addEventListener('click', () => infoModal.classList.remove('hidden'));
+    document.getElementById('closeInfoModal').addEventListener('click', () => infoModal.classList.add('hidden'));
+    infoModal.addEventListener('click', e => { if (e.target === infoModal) infoModal.classList.add('hidden'); });
+
+    // Share buttons
+    document.getElementById('copySummaryBtn').addEventListener('click', copySummary);
+    document.getElementById('shareLeftBtn').addEventListener('click', copySummary);
+    document.getElementById('shareCenterBtn').addEventListener('click', copySummary);
+
+    // Resize redraw for radar canvas
+    window.addEventListener('resize', () => drawRadarChart(currentReport.categoryStats));
+
+    // Initial boot
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('inlineUrlInput').value = 'https://www.instagram.com/alexrivera/';
+      renderAll(currentReport);
+    });
+  </script>
+</body>
+</html>
